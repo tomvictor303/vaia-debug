@@ -3,14 +3,13 @@ const readline = require('node:readline/promises');
 const { stdin: input, stdout: output } = require('node:process');
 
 const apiKey = process.env.VAPI_API_KEY;
-const filter_prefix = 'quore_';
 const params_to_remove = ['oauth_token', 'action'];
 
 /**
  * Validates destructive-action guardrails before any Vapi tools are fetched or
  * changed.
  */
-function validateGuardrails() {
+function validateGuardrails(filter_prefix) {
   if (!filter_prefix.endsWith('_')) {
     throw new Error('Guardrail failed: filter_prefix must end with "_"');
   }
@@ -102,17 +101,29 @@ async function patchTool(tool, body) {
   return response.json();
 }
 
+async function promptForPrefix() {
+  const rl = readline.createInterface({ input, output });
+
+  try {
+    const answer = await rl.question('Tool name prefix to remove parameters from: ');
+    return answer.trim();
+  } finally {
+    rl.close();
+  }
+}
+
 /**
  * Fetches all Vapi tools and collects tools whose names start with the
  * configured prefix.
  */
 async function collectTargetTools() {
   try {
-    validateGuardrails();
-
     if (!apiKey) {
       throw new Error('VAPI_API_KEY environment variable is required');
     }
+
+    const filter_prefix = await promptForPrefix();
+    validateGuardrails(filter_prefix);
 
     const confirmed = await confirmAction(
       `Are you sure to remove ${params_to_remove.join(', ')} parameters from Vapi tools starting with "${filter_prefix}"?`
