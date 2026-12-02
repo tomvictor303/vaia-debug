@@ -7,34 +7,13 @@ const { stdin: input, stdout: output } = require('node:process');
 const apiKey = process.env.VAPI_API_KEY?.trim();
 const VAIA_API_URL = 'https://vsrvaiaapi.com/api';
 const VAPI_TOOL_LIMIT = 1000;
-const params_to_add = {
-  "vaiaPlatform": {
-    "description": "",
-    "type": "string",
-    "default": "vapi"
-  },
-  "vaiaCallerPhoneNumber": {
-    "description": "",
-    "type": "string",
-    "default": "{{customer.number}}"
-  }
-};
-const required_params = [];
-
-/**
- * Validates destructive-action guardrails before any Vapi tools are fetched or
- * changed.
- */
-function validateGuardrails() {
-  const paramsToAddKeys = new Set(Object.keys(params_to_add));
-  const missingRequiredParams = required_params.filter(param => !paramsToAddKeys.has(param));
-
-  if (missingRequiredParams.length > 0) {
-    throw new Error(
-      `Guardrail failed: required_params includes params missing from params_to_add: ${missingRequiredParams.join(', ')}`
-    );
-  }
-}
+const trackingParameters = [
+  { key: 'vaiaPlatform', value: 'vapi' },
+  { key: 'vaiaCallerPhoneNumber', value: '{{customer.number}}' },
+  { key: 'vaiaCallId', value: '{{call.id}}' },
+  { key: 'vaiaCallType', value: '{{call.type}}' },
+];
+const trackingKeys = new Set(trackingParameters.map(({ key }) => key));
 
 /**
  * Asks the user to confirm an operation.
@@ -54,58 +33,23 @@ async function confirmAction(message) {
   }
 }
 
-/**
- * Adds configured params to a tool body schema.
- *
- * @param {object} body Tool body schema.
- * @returns {{ body: object, addedParams2Log: string[], addedRequired2Log: string[] }} Updated body and added params to log.
- */
-function addParamsToBody(body) {
-  const updatedBody = structuredClone(body ?? {});
-  if (typeof updatedBody !== 'object' || Array.isArray(updatedBody) ||
-      (updatedBody.type != null && updatedBody.type !== 'object')) {
-    throw new Error('Tool body must have an object schema to add properties');
-  }
-  updatedBody.type ??= 'object';
-  const addedParams2Log = [];
-  const addedRequired2Log = [];
+function configureTrackingParameters(parameters) {
+  if (!Array.isArray(parameters)) throw new Error('Tool parameters must be an array');
 
-  if (!updatedBody.properties || typeof updatedBody.properties !== 'object' || Array.isArray(updatedBody.properties)) {
-    updatedBody.properties = {};
-  }
+  const existingTracking = parameters.filter(parameter => trackingKeys.has(parameter?.key));
+  const alreadyConfigured = existingTracking.length === trackingParameters.length &&
+    trackingParameters.every(({ key, value }) =>
+      existingTracking.some(parameter => parameter.key === key && parameter.value === value)
+    );
+  if (alreadyConfigured) return;
 
-  Object.entries(params_to_add).forEach(([param, schema]) => {
-    // Keep existing parameter schemas unchanged; only add missing params.
-    if (!Object.hasOwn(updatedBody.properties, param)) {
-      updatedBody.properties[param] = structuredClone(schema);
-      addedParams2Log.push(param);
-    }
-  });
-
-  if (!Array.isArray(updatedBody.required)) {
-    updatedBody.required = [];
-  }
-
-  const requiredParams = new Set(updatedBody.required);
-  required_params.forEach(param => {
-    if (!requiredParams.has(param)) {
-      updatedBody.required.push(param);
-      requiredParams.add(param);
-      addedRequired2Log.push(param);
-    }
-  });
-
-  return { body: updatedBody, addedParams2Log, addedRequired2Log };
+  return [
+    ...parameters.filter(parameter => !trackingKeys.has(parameter?.key)),
+    ...trackingParameters,
+  ];
 }
 
-/**
- * Patches a Vapi tool with an updated body schema.
- *
- * @param {object} tool Target Vapi tool.
- * @param {object} body Updated tool body schema.
- * @returns {Promise<object>} Updated Vapi tool response.
- */
-async function patchTool(tool, body) {
+async function patchTool(tool, parameters) {
   const toolUrl = `https://api.vapi.ai/tool/${encodeURIComponent(tool.id)}`;
 
   const response = await fetch(toolUrl, {
@@ -114,9 +58,7 @@ async function patchTool(tool, body) {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      body
-    }),
+    body: JSON.stringify({ parameters }),
   });
 
   if (!response.ok) {
@@ -174,14 +116,12 @@ async function fetchAllTools(start = -Infinity, end = Infinity) {
 
 async function collectTargetTools() {
   try {
-    validateGuardrails();
-
     if (!apiKey) {
       throw new Error('VAPI_API_KEY environment variable is required');
     }
 
     const confirmed = await confirmAction(
-      `Find Vapi apiRequest tools for ${VAIA_API_URL} to add ${Object.keys(params_to_add).join(', ')}?`
+      `Find Vapi apiRequest tools for ${VAIA_API_URL} to configure static tracking parameters?`
     );
     if (!confirmed) {
       console.log('Cancelled. No Vapi tools were fetched or changed.');
@@ -209,23 +149,14 @@ async function collectTargetTools() {
 
     for (const tool of targetTools) {
       try {
-        const { body, addedParams2Log, addedRequired2Log } = addParamsToBody(tool.body);
-
-        if (addedParams2Log.length === 0 && addedRequired2Log.length === 0) {
-          console.log(`Skipped ${tool.name || tool.id}: params and required entries already exist.`);
+        const parameters = configureTrackingParameters(tool.parameters ?? []);
+        if (!parameters) {
+          console.log(`Skipped ${tool.name || tool.id}: static tracking parameters already match.`);
           continue;
         }
 
-        await patchTool(tool, body);
-
-        const changes = [];
-        if (addedParams2Log.length > 0) {
-          changes.push(`added properties ${addedParams2Log.join(', ')}`);
-        }
-        if (addedRequired2Log.length > 0) {
-          changes.push(`added required ${addedRequired2Log.join(', ')}`);
-        }
-        console.log(`Patched ${tool.name || tool.id}: ${changes.join('; ')}.`);
+        await patchTool(tool, parameters);
+        console.log(`Patched ${tool.name || tool.id}: configured four static tracking parameters.`);
       } catch (error) {
         console.error(`Failed to patch ${tool.name || tool.id} (${tool.id}): ${error.message}`);
         process.exitCode = 1;
