@@ -3,6 +3,7 @@ const readline = require('node:readline/promises');
 const { stdin: input, stdout: output } = require('node:process');
 
 const apiKey = process.env.VAPI_API_KEY;
+const ALL_API_TOOLS_PREFIX = 'all_api_tools';
 const params_to_remove = ['oauth_token', 'action'];
 
 /**
@@ -105,7 +106,9 @@ async function promptForPrefix() {
   const rl = readline.createInterface({ input, output });
 
   try {
-    const answer = await rl.question('Tool name prefix to remove parameters from: ');
+    const answer = await rl.question(
+      `Tool name prefix (or "${ALL_API_TOOLS_PREFIX}" for all Vapi apiRequest tools): `
+    );
     return answer.trim();
   } finally {
     rl.close();
@@ -113,8 +116,7 @@ async function promptForPrefix() {
 }
 
 /**
- * Fetches all Vapi tools and collects tools whose names start with the
- * configured prefix.
+ * Finds Vapi apiRequest tools in the scope selected at the prefix prompt.
  */
 async function collectTargetTools() {
   try {
@@ -123,10 +125,14 @@ async function collectTargetTools() {
     }
 
     const filter_prefix = await promptForPrefix();
-    validateGuardrails(filter_prefix);
+    const allApiTools = filter_prefix === ALL_API_TOOLS_PREFIX;
+    if (!allApiTools) validateGuardrails(filter_prefix);
 
+    const scope = allApiTools
+      ? 'all Vapi apiRequest tools'
+      : `Vapi apiRequest tools starting with "${filter_prefix}"`;
     const confirmed = await confirmAction(
-      `Are you sure to remove ${params_to_remove.join(', ')} parameters from Vapi tools starting with "${filter_prefix}"?`
+      `Are you sure to remove ${params_to_remove.join(', ')} parameters from ${scope}?`
     );
     if (!confirmed) {
       console.log('Cancelled. No Vapi tools were fetched or changed.');
@@ -151,17 +157,16 @@ async function collectTargetTools() {
     const allTools = await response.json();
     const targetTools = allTools.filter(tool =>
       tool.type === 'apiRequest' &&
-      typeof tool.name === 'string' &&
-      tool.name.startsWith(filter_prefix)
+      (allApiTools || (typeof tool.name === 'string' && tool.name.startsWith(filter_prefix)))
     );
 
     if (targetTools.length === 0) {
-      throw new Error(`No apiRequest tools found starting with "${filter_prefix}"`);
+      throw new Error('No matching Vapi apiRequest tools found');
     }
 
     console.log(`\nTarget tools found: ${targetTools.length}`);
     targetTools.forEach(tool => {
-      console.log(`- ${tool.name}`);
+      console.log(`- ${tool.name || tool.id}`);
     });
 
     const modifyConfirmed = await confirmAction('Are you sure you want to modify these tools?');
