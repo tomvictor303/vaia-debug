@@ -1,0 +1,116 @@
+[
+  {
+    "retiringVoice": "Jessica",
+    "retiringVoiceId": "cgSgspJ2msm6clMCkdW9",
+    "replacementVoice": "Jade",
+    "replacementVoiceId": "g7LVvkPWALzPxOQbF6OE"
+  },
+  {
+    "retiringVoice": "Sarah",
+    "retiringVoiceId": "EXAVITQu4vr4xnSDxMaL",
+    "replacementVoice": "Talia",
+    "replacementVoiceId": "OZ0L6eISlOejga3XjDFt"
+  },
+  {
+    "retiringVoice": "Chris",
+    "retiringVoiceId": "iP95p4xoKVk53GoZ742B",
+    "replacementVoice": "Caleb",
+    "replacementVoiceId": "AaOhDHYJ1XLZk74lXhdE"
+  },
+  {
+    "retiringVoice": "Will",
+    "retiringVoiceId": "bIHbv24MWmeRgasZH58o",
+    "replacementVoice": "Warren",
+    "replacementVoiceId": "7QN34D2r3hCNwbOYIeK0"
+  },
+  {
+    "retiringVoice": "Eric",
+    "retiringVoiceId": "cjVigY5qzO86Huf0OWal",
+    "replacementVoice": "Eddie",
+    "replacementVoiceId": "l7kNoIfnJKPg7779LI2t"
+  },
+  {
+    "retiringVoice": "Alice",
+    "retiringVoiceId": "Xb7hH8MSUJpSbSDYk0k2",
+    "replacementVoice": "Alicia",
+    "replacementVoiceId": "BFd5oBc2DDna33pSi4Gf"
+  },
+  {
+    "retiringVoice": "Matilda",
+    "retiringVoiceId": "XrExE9yKIg1WjnnlVkGX",
+    "replacementVoice": "Maisie",
+    "replacementVoiceId": "QtY3JBOUKEB5xzrRfOKc"
+  },
+  {
+    "retiringVoice": "George",
+    "retiringVoiceId": "JBFqnCBsd6RMkjVDRZzb",
+    "replacementVoice": "Eldrin",
+    "replacementVoiceId": "6WwXjDDEMyNmFG95zycZ"
+  },
+  {
+    "retiringVoice": "Brian",
+    "retiringVoiceId": "nPczCjzI2devNBz1zQrb",
+    "replacementVoice": "Sawyer",
+    "replacementVoiceId": "8dEUmyPMdDdK91vboYih"
+  },
+  {
+    "retiringVoice": "River",
+    "retiringVoiceId": "SAz9YHcvj6GT2YYXdXww",
+    "replacementVoice": "Elowen",
+    "replacementVoiceId": "dvbL7qkNGZY1IqPGZAjM"
+  },
+  {
+    "retiringVoice": "Laura",
+    "retiringVoiceId": "FGY2WhTYpPnrIDTdsKH5",
+    "replacementVoice": "Elara",
+    "replacementVoiceId": "WQP7cQUF5aAS6Axh5yaa"
+  },
+  {
+    "retiringVoice": "Lily",
+    "retiringVoiceId": "pFZP5JQG7iQjIQuC4Bku",
+    "replacementVoice": "Florence",
+    "replacementVoiceId": "22N9cF8z0o7y23njdyaY"
+  },
+  {
+    "retiringVoice": "Callum",
+    "retiringVoiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "replacementVoice": "Callum (Husky Trickster)",
+    "replacementVoiceId": "fs2OqxduwXgp9foh2xjK"
+  },
+  {
+    "retiringVoice": "Liam",
+    "retiringVoiceId": "TX3LPaxmHKxFdv7VOQHJ",
+    "replacementVoice": "Lawrence",
+    "replacementVoiceId": "ktkP7Nsj67dw2zcplQYt"
+  },
+  {
+    "retiringVoice": "Charlie",
+    "retiringVoiceId": "IKne3meq5aSn9XLyUdCD",
+    "replacementVoice": "Baxter",
+    "replacementVoiceId": "jSuBIjxMKhqIfb0wCK1F"
+  },
+  {
+    "retiringVoice": "Daniel",
+    "retiringVoiceId": "onwK4e9ZLuTAKqWW03F9",
+    "replacementVoice": "Finley",
+    "replacementVoiceId": "fnYMz3F5gMEDGMWcH1ex"
+  },
+  {
+    "retiringVoice": "Bill",
+    "retiringVoiceId": "pqHfZKP75CvOlQylNhV4",
+    "replacementVoice": "Wyatt",
+    "replacementVoiceId": "FrS6cKLB1wg4WYgPa9GW"
+  },
+  {
+    "retiringVoice": "Roger",
+    "retiringVoiceId": "CwhRBWXzGAHq8TQ4Fs17",
+    "replacementVoice": "Darian",
+    "replacementVoiceId": "gOupLcAkjEnguROwi4oS"
+  },
+  {
+    "retiringVoice": "Harry",
+    "retiringVoiceId": "SOYHLrjzK2X1ezoPC6cr",
+    "replacementVoice": "Kaelen",
+    "replacementVoiceId": "10NkTYmU7tSz3Kkl3Lex"
+  }
+]
