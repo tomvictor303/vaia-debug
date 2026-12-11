@@ -72,28 +72,65 @@ async function fetchVapiTools() {
   return tools;
 }
 
-async function fetchTelnyxTools() {
-  console.log(`Fetching Telnyx tools from: ${TELNYX_TOOLS_URL}`);
-  const response = await fetch(TELNYX_TOOLS_URL, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${telnyxApiKey}`,
-    },
-  });
+async function getAllTelnyxTools() {
+  const pageSize = 100;
+  const maxRetries = 4;
+  const tools = [];
+  const url = new URL(TELNYX_TOOLS_URL);
+  url.searchParams.set('page[size]', String(pageSize));
 
-  if (!response.ok) {
-    throw new Error(
-      `Telnyx tools request failed (${response.status} ${response.statusText})` +
-      await readErrorResponse(response)
-    );
-  }
+  for (let pageNumber = 1; ; pageNumber += 1) {
+    url.searchParams.set('page[number]', String(pageNumber));
+    console.log(`Fetching Telnyx tools page ${pageNumber} (page size ${pageSize})...`);
 
-  const responseBody = await response.json();
-  if (!Array.isArray(responseBody?.data)) {
-    throw new Error('Unexpected Telnyx response: expected response.data to be an array');
+    let response;
+    for (let retries = 0; ; retries += 1) {
+      response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${telnyxApiKey}`,
+        },
+      });
+      if (response.status !== 429 || retries === maxRetries) break;
+
+      const retryAfter = response.headers.get('Retry-After');
+      const retryAfterMs = /^\d+$/.test(retryAfter)
+        ? Number(retryAfter) * 1000
+        : Date.parse(retryAfter) - Date.now();
+      const delayMs = Math.max(1000 * 2 ** retries, retryAfterMs || 0);
+      console.warn(`Telnyx rate limited page ${pageNumber}; retrying in ${Math.ceil(delayMs / 1000)}s.`);
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        `Telnyx tools page ${pageNumber} request failed (${response.status} ${response.statusText})` +
+        await readErrorResponse(response)
+      );
+    }
+
+    const { data, meta } = await response.json() ?? {};
+    if (!Array.isArray(data)) {
+      throw new Error(`Unexpected Telnyx response on page ${pageNumber}: expected data to be an array`);
+    }
+    const emptyInventory = pageNumber === 1 && data.length === 0 && meta?.total_pages === 0;
+    if (meta?.page_number !== pageNumber || !Number.isSafeInteger(meta.total_pages) ||
+        (meta.total_pages < pageNumber && !emptyInventory)) {
+      throw new Error(`Unexpected Telnyx pagination metadata on page ${pageNumber}`);
+    }
+
+    tools.push(...data);
+    if (pageNumber >= meta.total_pages) {
+      const uniqueIds = new Set(tools.map(tool => tool?.id));
+      if (uniqueIds.size !== tools.length ||
+          (Number.isSafeInteger(meta.total_results) && tools.length !== meta.total_results)) {
+        throw new Error('Telnyx tool pages contain duplicate IDs or an unexpected total; rerun the import');
+      }
+      return tools;
+    }
   }
-  return responseBody.data;
 }
 
 function normalizeSchema(schema) {
@@ -318,7 +355,7 @@ async function importTools() {
   const toolNamePrefix = await promptForToolNamePrefix();
   const [vapiTools, telnyxTools] = await Promise.all([
     fetchVapiTools(),
-    fetchTelnyxTools(),
+    getAllTelnyxTools(),
   ]);
 
   const targetVapiTools = vapiTools
@@ -526,7 +563,8 @@ if (require.main === module) {
 
 module.exports = {
   createTelnyxTool,
-  fetchTelnyxTools,
+  fetchTelnyxTools: getAllTelnyxTools,
+  getAllTelnyxTools,
   fetchVapiTools,
   importTools,
   isSemanticallyDifferent,
