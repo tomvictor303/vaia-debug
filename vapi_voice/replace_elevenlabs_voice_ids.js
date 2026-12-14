@@ -152,7 +152,7 @@ async function main() {
   let updated = 0;
   let skipped = 0;
   let failed = 0;
-  let hasAttemptedPatch = false;
+  let isFirstPatchAttempt = true;
   for (const assistant of pending) {
     const { id, name, changes } = assistant;
     const label = `${name || '(unnamed)'} (${id})`;
@@ -165,8 +165,8 @@ async function main() {
         continue;
       }
 
-      if (hasAttemptedPatch) await delay(PATCH_DELAY_MS);
-      hasAttemptedPatch = true;
+      if (!isFirstPatchAttempt) await delay(PATCH_DELAY_MS);
+      isFirstPatchAttempt = false;
       const saved = await updateAssistantVoice(apiKey, id, plan.voice);
       const confirmed = changes.every(({ index, to }) => {
         const voice = index === 0 ? saved.voice : saved.voice?.fallbackPlan?.voices?.[index - 1];
