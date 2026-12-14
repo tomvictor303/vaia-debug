@@ -1,6 +1,7 @@
 const path = require('node:path');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
+const { setTimeout: delay } = require('node:timers/promises');
 const { fetchAssistants } = require('./check_elevenlabs_voice_usage');
 const baseReplacements = require('./elevenlabs_voice_replacements.json');
 
@@ -14,6 +15,8 @@ const overrides = {
 // =======================================================================
 
 const ASSISTANTS_URL = 'https://api.vapi.ai/assistant';
+// Pause between assistant PATCH attempts to reduce HTTP 429 responses.
+const PATCH_DELAY_MS = 1000;
 
 function buildReplacementMap() {
   const replacements = new Map(
@@ -149,6 +152,7 @@ async function main() {
   let updated = 0;
   let skipped = 0;
   let failed = 0;
+  let hasAttemptedPatch = false;
   for (const assistant of pending) {
     const { id, name, changes } = assistant;
     const label = `${name || '(unnamed)'} (${id})`;
@@ -161,6 +165,8 @@ async function main() {
         continue;
       }
 
+      if (hasAttemptedPatch) await delay(PATCH_DELAY_MS);
+      hasAttemptedPatch = true;
       const saved = await updateAssistantVoice(apiKey, id, plan.voice);
       const confirmed = changes.every(({ index, to }) => {
         const voice = index === 0 ? saved.voice : saved.voice?.fallbackPlan?.voices?.[index - 1];
