@@ -73,18 +73,34 @@ function planVoiceChanges(voice, replacements) {
   };
 }
 
-async function requestAssistant(apiKey, id, options = {}) {
-  const { method = 'GET', voice } = options;
-  const headers = { Accept: 'application/json', Authorization: `Bearer ${apiKey}` };
-  if (method === 'PATCH') headers['Content-Type'] = 'application/json';
-
+async function getAssistantMeta(apiKey, id) {
   const response = await fetch(`${ASSISTANTS_URL}/${encodeURIComponent(id)}`, {
-    method,
-    headers,
-    body: method === 'PATCH' ? JSON.stringify({ voice }) : undefined,
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
     signal: AbortSignal.timeout(30000),
   });
-  if (!response.ok) throw new Error(`Vapi ${method} failed (HTTP ${response.status})`);
+  if (!response.ok) throw new Error(`Vapi GET failed (HTTP ${response.status})`);
+
+  const assistant = await response.json();
+  if (assistant?.id !== id) throw new Error('Vapi returned a different assistant ID than requested');
+  return assistant;
+}
+
+async function updateAssistantVoice(apiKey, id, voice) {
+  const response = await fetch(`${ASSISTANTS_URL}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ voice }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error(`Vapi PATCH failed (HTTP ${response.status})`);
 
   const assistant = await response.json();
   if (assistant?.id !== id) throw new Error('Vapi returned a different assistant ID than requested');
@@ -137,7 +153,7 @@ async function main() {
     const { id, name, changes } = assistant;
     const label = `${name || '(unnamed)'} (${id})`;
     try {
-      const current = await requestAssistant(apiKey, id);
+      const current = await getAssistantMeta(apiKey, id);
       const plan = planVoiceChanges(current.voice, replacements);
       if (JSON.stringify(plan.changes) !== JSON.stringify(changes)) {
         console.log(`Skipped ${label}: voice IDs changed after preview.`);
@@ -145,7 +161,7 @@ async function main() {
         continue;
       }
 
-      const saved = await requestAssistant(apiKey, id, { method: 'PATCH', voice: plan.voice });
+      const saved = await updateAssistantVoice(apiKey, id, plan.voice);
       const confirmed = changes.every(({ index, to }) => {
         const voice = index === 0 ? saved.voice : saved.voice?.fallbackPlan?.voices?.[index - 1];
         return voice?.provider === '11labs' && voice.voiceId === to;
