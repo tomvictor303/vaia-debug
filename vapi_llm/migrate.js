@@ -70,6 +70,7 @@ async function main() {
         continue;
       }
 
+      // Compose the new model object.
       const model = { ...current.model, ...TARGET_MODEL };
       for (const field of OMITTED_MODEL_FIELDS) delete model[field];
 
