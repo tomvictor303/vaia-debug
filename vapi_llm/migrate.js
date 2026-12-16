@@ -88,7 +88,7 @@ async function main() {
 
       const saved = await patchResponse.json();
       const matchesTarget = Object.keys(TARGET_MODEL).every(key => saved.model?.[key] === TARGET_MODEL[key]);
-      if (saved.id !== id || !matchesTarget || saved.model?.serviceTier != null) {
+      if (saved.id !== id || !matchesTarget) {
         throw new Error('Vapi response did not confirm the requested model settings');
       }
       console.log(`Updated ${label}`);
