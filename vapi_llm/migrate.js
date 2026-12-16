@@ -4,7 +4,7 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { setTimeout: delay } = require('node:timers/promises');
 const { isDeepStrictEqual } = require('node:util');
-const { fetchVapiAssistants, fetchVapiSquads } = require('../utils/vapi_util');
+const { fetchVapiAssistants } = require('../utils/vapi_util');
 const { RETIRING_OPENAI_MODELS } = require('./check_llm_usage');
 
 const VAPI_URL = 'https://api.vapi.ai';
@@ -103,8 +103,8 @@ async function updateAssistantModel(apiKey, id, originalModel, model) {
   if (!matchesModel(saved.model, model)) throw new Error('Saved model verification failed');
 }
 
-function reportRetiringModels(label, model, { primary = true, inheritedProvider, deprecations = [] } = {}) {
-  const provider = model?.provider ?? inheritedProvider;
+function reportRetiringModels(label, model, { primary = true, deprecations = [] } = {}) {
+  const provider = model?.provider;
   const references = new Map();
   if (!provider || provider === 'openai') {
     const fallbacks = Array.isArray(model?.fallbackModels) ? model.fallbackModels : [];
@@ -140,37 +140,6 @@ async function auditModelReferences(apiKey, assistants) {
     });
   }
   if (!found) console.log('  None found.');
-
-  console.log('\nSquad model overrides and version pins');
-  try {
-    const squads = await fetchVapiSquads(apiKey, { fetchPage: fetchWithRetries });
-    const byId = new Map(assistants.map(assistant => [assistant.id, assistant]));
-    found = 0;
-    for (const squad of squads) {
-      const label = `${squad.name || '(unnamed squad)'} (${squad.id})`;
-      const sharedModel = squad.membersOverrides?.model;
-      found += reportRetiringModels(`${label} | shared override`, sharedModel, {
-        deprecations: squad.modelDeprecations ?? [],
-      });
-      for (const [index, member] of (squad.members ?? []).entries()) {
-        const assistant = byId.get(member.assistantId);
-        const memberLabel = `${label} | member ${index + 1} (${member.assistantId ?? 'inline assistant'})`;
-        const inlineModel = member.assistant?.model;
-        found += reportRetiringModels(`${memberLabel} | inline model`, inlineModel);
-        found += reportRetiringModels(`${memberLabel} | override`, member.assistantOverrides?.model, {
-          inheritedProvider: sharedModel?.provider ?? inlineModel?.provider ?? assistant?.model?.provider,
-        });
-        if (member.assistantVersion && member.assistantVersion !== 'latest') {
-          console.log(`  - ${memberLabel} | pinned to ${member.assistantVersion}`);
-          found += 1;
-        }
-      }
-    }
-    if (!found) console.log('  None found.');
-  } catch (error) {
-    console.error(`  Squad audit incomplete: ${error.message}`);
-    failures += 1;
-  }
 
   console.log('\nRetiring model references in published assistant versions');
   found = 0;
