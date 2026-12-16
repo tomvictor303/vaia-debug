@@ -10,12 +10,12 @@ const ASSISTANTS_URL = 'https://api.vapi.ai/assistant';
 const TARGET_MODEL = {
   provider: 'openai',
   model: 'gpt-6-luna',
-  reasoningEffort: 'low',
+  reasoningEffort: 'medium',
   maxTokens: 10000,
 };
 const PATCH_DELAY_MS = 1000;
 const OMITTED_MODEL_FIELDS = [
-  'serviceTier', 'temperature', 'topP', 'top_p', 'topLogprobs', 'top_logprobs',
+  'serviceTier', 'topP', 'top_p', 'topLogprobs', 'top_logprobs',
   'logprobs', 'promptCacheRetention', 'prompt_cache_retention',
 ];
 
