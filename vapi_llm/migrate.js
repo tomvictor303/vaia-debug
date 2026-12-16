@@ -13,7 +13,7 @@ const TARGET_MODEL = {
   reasoningEffort: 'medium',
   maxTokens: 10000,
 };
-const PATCH_DELAY_MS = 1000;
+const PATCH_DELAY_MS = 6500;
 const OMITTED_MODEL_FIELDS = [
   // 'serviceTier',
 ];

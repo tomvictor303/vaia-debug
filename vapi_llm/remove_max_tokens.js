@@ -4,7 +4,7 @@ const { fetchVapiAssistants } = require('../utils/vapi_util');
 
 const ASSISTANTS_URL = 'https://api.vapi.ai/assistant';
 const TARGET_MODELS = ['gpt-6-luna'];
-const PATCH_DELAY_MS = 1000;
+const PATCH_DELAY_MS = 6500;
 
 function needsMaxTokensRemoved(model) {
   return model?.provider === 'openai' &&
