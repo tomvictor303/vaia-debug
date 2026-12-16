@@ -1,40 +1,6 @@
 const path = require('node:path');
 
-const ASSISTANTS_URL = 'https://api.vapi.ai/assistant';
-const PAGE_LIMIT = 1000;
-
-async function fetchAssistants(apiKey, start = -Infinity, end = Infinity) {
-  if (!apiKey) throw new Error('VAPI_API_KEY environment variable is required');
-
-  const url = new URL(ASSISTANTS_URL);
-  url.searchParams.set('limit', String(PAGE_LIMIT));
-  if (Number.isFinite(start)) url.searchParams.set('createdAtGe', new Date(start).toISOString());
-  if (Number.isFinite(end)) url.searchParams.set('createdAtLt', new Date(end).toISOString());
-
-  const response = await fetch(url, {
-    headers: { Accept: 'application/json', Authorization: `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!response.ok) throw new Error(`Vapi assistant lookup failed (HTTP ${response.status})`);
-
-  const assistants = await response.json();
-  if (!Array.isArray(assistants)) throw new Error('Unexpected Vapi response: expected an array of assistants');
-  if (assistants.length < PAGE_LIMIT) return assistants;
-
-  // Split a capped response into disjoint time ranges independently of API sort order.
-  const timestamps = assistants.map(assistant => Date.parse(assistant?.createdAt));
-  const oldest = Math.min(...timestamps);
-  const newest = Math.max(...timestamps);
-  if (!Number.isFinite(oldest) || oldest < start || newest >= end) {
-    throw new Error('Cannot split a capped assistant response with missing or out-of-range creation times');
-  }
-  const split = Math.max(start + 1, oldest + Math.ceil((newest - oldest) / 2));
-  if (split >= end) throw new Error('Vapi assistant list limit reached within a single millisecond');
-
-  const earlier = await fetchAssistants(apiKey, start, split);
-  const later = await fetchAssistants(apiKey, split, end);
-  return earlier.concat(later);
-}
+const { fetchVapiAssistants } = require('../utils/vapi_util');
 
 function collectVoiceUsage(assistants) {
   const groups = new Map();
@@ -119,7 +85,7 @@ async function main() {
   require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
   const replacements = require('./elevenlabs_voice_replacements.json');
   const replacementsById = new Map(replacements.map(pair => [pair.retiringVoiceId, pair]));
-  const assistants = await fetchAssistants(process.env.VAPI_API_KEY?.trim());
+  const assistants = await fetchVapiAssistants(process.env.VAPI_API_KEY?.trim());
   printVoiceUsage(assistants.length, collectVoiceUsage(assistants), replacementsById);
 }
 
@@ -129,5 +95,3 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
-
-module.exports = { fetchAssistants };

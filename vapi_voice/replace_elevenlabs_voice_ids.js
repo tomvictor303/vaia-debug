@@ -2,7 +2,7 @@ const path = require('node:path');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { setTimeout: delay } = require('node:timers/promises');
-const { fetchAssistants } = require('./check_elevenlabs_voice_usage');
+const { fetchVapiAssistants } = require('../utils/vapi_util');
 const baseReplacements = require('./elevenlabs_voice_replacements.json');
 
 // Use retiring voice IDs from elevenlabs_voice_replacements.json as keys.
@@ -124,7 +124,7 @@ async function main() {
   require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
   const apiKey = process.env.VAPI_API_KEY?.trim();
   const replacements = buildReplacementMap();
-  const assistants = await fetchAssistants(apiKey);
+  const assistants = await fetchVapiAssistants(apiKey);
   const pending = [];
 
   console.log(`Scanned ${assistants.length} saved Vapi assistant(s).`);

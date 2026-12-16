@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { fetchAssistants } = require('../vapi_voice/check_elevenlabs_voice_usage');
+const { fetchVapiAssistants } = require('../utils/vapi_util');
 
 // https://docs.vapi.ai/migrating-from-gpt-4-1
 const OPENAI_RETIREMENT_DATE = '2027-01-14';
@@ -88,11 +88,15 @@ function printModelUsage(assistantCount, groups) {
 
 async function main() {
   require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
-  const assistants = await fetchAssistants(process.env.VAPI_API_KEY?.trim());
+  const assistants = await fetchVapiAssistants(process.env.VAPI_API_KEY?.trim());
   printModelUsage(assistants.length, collectModelUsage(assistants));
 }
 
-main().catch(error => {
-  console.error('Error:', error.message);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch(error => {
+    console.error('Error:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { RETIRING_OPENAI_MODELS };
