@@ -15,8 +15,7 @@ const TARGET_MODEL = {
 };
 const PATCH_DELAY_MS = 1000;
 const OMITTED_MODEL_FIELDS = [
-  'serviceTier', 'topP', 'top_p', 'topLogprobs', 'top_logprobs',
-  'logprobs', 'promptCacheRetention', 'prompt_cache_retention',
+  // 'serviceTier',
 ];
 
 function needsMigration(model) {
